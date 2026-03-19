@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Grey-Scott 2D Reaction-Diffusion</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #1a1a2e;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        h1 {
+            font-size: 1.4em;
+            margin-bottom: 8px;
+            color: #e8e8ff;
+        }
+        .subtitle {
+            font-size: 0.85em;
+            color: #888;
+            margin-bottom: 16px;
+        }
+        #glCanvas {
+            border: 1px solid #333;
+            cursor: crosshair;
+        }
+        .controls {
+            display: flex;
+            gap: 24px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 820px;
+        }
+        .control-group {
+            background: #16213e;
+            border-radius: 8px;
+            padding: 12px 16px;
+            min-width: 180px;
+        }
+        .control-group h3 {
+            font-size: 0.8em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #7f8fa6;
+            margin-bottom: 8px;
+        }
+        .slider-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 6px 0;
+        }
+        .slider-row label {
+            font-size: 0.85em;
+            min-width: 30px;
+        }
+        .slider-row input[type="range"] {
+            width: 100px;
+            margin: 0 8px;
+            accent-color: #6c5ce7;
+        }
+        .slider-row .value {
+            font-size: 0.8em;
+            color: #a0a0c0;
+            min-width: 45px;
+            text-align: right;
+            font-family: monospace;
+        }
+        .presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .preset-btn {
+            background: #2d3561;
+            border: 1px solid #444;
+            color: #c8c8e8;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.78em;
+            transition: all 0.15s;
+        }
+        .preset-btn:hover { background: #6c5ce7; border-color: #6c5ce7; }
+        .preset-btn.active { background: #6c5ce7; border-color: #8b7ff0; }
+        .actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .action-btn {
+            background: #e74c3c;
+            border: none;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: background 0.15s;
+        }
+        .action-btn:hover { background: #c0392b; }
+        .action-btn.pause { background: #f39c12; }
+        .action-btn.pause:hover { background: #d68910; }
+        .info {
+            font-size: 0.75em;
+            color: #666;
+            margin-top: 8px;
+            text-align: center;
+        }
+        .speed-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .speed-row label { font-size: 0.85em; }
+        .speed-row select {
+            background: #2d3561;
+            color: #c8c8e8;
+            border: 1px solid #444;
+            padding: 3px 6px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Grey-Scott 2D Reaction-Diffusion</h1>
+    <p class="subtitle">Click to seed chemical V &mdash; watch Turing patterns emerge</p>
+    <canvas id="glCanvas" width="512" height="512"></canvas>
+
+    <div class="controls">
+        <div class="control-group">
+            <h3>Reaction Parameters</h3>
+            <div class="slider-row">
+                <label>F</label>
+                <input type="range" id="feedRate" min="0.0" max="0.1" step="0.001" value="0.037">
+                <span class="value" id="feedRate-val">0.037</span>
+            </div>
+            <div class="slider-row">
+                <label>k</label>
+                <input type="range" id="killRate" min="0.0" max="0.08" step="0.001" value="0.06">
+                <span class="value" id="killRate-val">0.060</span>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h3>Diffusion Rates</h3>
+            <div class="slider-row">
+                <label>D<sub>u</sub></label>
+                <input type="range" id="diffU" min="0.05" max="0.4" step="0.005" value="0.21">
+                <span class="value" id="diffU-val">0.210</span>
+            </div>
+            <div class="slider-row">
+                <label>D<sub>v</sub></label>
+                <input type="range" id="diffV" min="0.01" max="0.2" step="0.005" value="0.105">
+                <span class="value" id="diffV-val">0.105</span>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h3>Pattern Presets</h3>
+            <div class="presets">
+                <button class="preset-btn" data-f="0.037" data-k="0.06" data-du="0.21" data-dv="0.105">Spots</button>
+                <button class="preset-btn" data-f="0.03" data-k="0.062" data-du="0.21" data-dv="0.105">Stripes</button>
+                <button class="preset-btn" data-f="0.025" data-k="0.06" data-du="0.21" data-dv="0.105">Spirals</button>
+                <button class="preset-btn" data-f="0.078" data-k="0.061" data-du="0.21" data-dv="0.105">Mitosis</button>
+                <button class="preset-btn" data-f="0.039" data-k="0.058" data-du="0.21" data-dv="0.105">Coral</button>
+                <button class="preset-btn" data-f="0.026" data-k="0.051" data-du="0.21" data-dv="0.105">Waves</button>
+                <button class="preset-btn" data-f="0.014" data-k="0.054" data-du="0.21" data-dv="0.105">Worms</button>
+                <button class="preset-btn" data-f="0.046" data-k="0.063" data-du="0.21" data-dv="0.105">Bubbles</button>
+            </div>
+            <div class="actions">
+                <button class="action-btn" id="resetBtn">Reset</button>
+                <button class="action-btn pause" id="pauseBtn">Pause</button>
+            </div>
+            <div class="speed-row">
+                <label>Steps/frame:</label>
+                <select id="stepsPerFrame">
+                    <option value="4">4 (slow)</option>
+                    <option value="8">8</option>
+                    <option value="16" selected>16</option>
+                    <option value="32">32</option>
+                    <option value="64">64 (fast)</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <p class="info">Grey-Scott model: &part;u/&part;t = D<sub>u</sub>&nabla;&sup2;u &minus; uv&sup2; + F(1&minus;u) &ensp;|&ensp; &part;v/&part;t = D<sub>v</sub>&nabla;&sup2;v + uv&sup2; &minus; (F+k)v</p>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
